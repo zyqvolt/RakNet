@@ -4026,7 +4026,9 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::HandleAuthKeyPacket(const char *data, int length, PlayerID playerId)
 {
-    return data != 0 && length != 0 && playerId != UNASSIGNED_PLAYER_ID;
+    if (data != 0 && length != 0 && !(playerId == UNASSIGNED_PLAYER_ID))
+        return true;
+    return false;
 }
 
 bool RakPeer::RunUpdateCycle( void )
