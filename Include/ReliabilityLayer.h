@@ -312,6 +312,13 @@ private:
 //	unsigned int *receivedPackets;
 	unsigned int blockWindowIncreaseUntilTime;
 	RakNetStatisticsStruct statistics;
+	// SA-MP 0.3.7-R5: packet-rate windows follow the statistics block
+    RakNetTime ackWindowStart;
+    unsigned int ackWindowCount;
+    unsigned int ackPreviousCount;
+    RakNetTime messageWindowStart;
+    unsigned int messageWindowCount;
+    unsigned int messagePreviousCount;
 	unsigned int reliabilitySizeInBits;
 
 	/// Memory-efficient receivedPackets algorithm:
@@ -345,12 +352,6 @@ private:
 	RakNetTimeNS ackTimeIncrement;
 
     // for samp compatibility: receive-window counters
-    RakNetTime ackWindowStart;
-    unsigned int ackWindowCount;
-    unsigned int ackPreviousCount;
-    RakNetTime messageWindowStart;
-    unsigned int messageWindowCount;
-    unsigned int messagePreviousCount;
 
 #ifdef __USE_IO_COMPLETION_PORTS
 	///\note Windows Port only
