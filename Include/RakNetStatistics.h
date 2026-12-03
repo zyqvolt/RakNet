@@ -80,7 +80,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	unsigned ackPreviousCount;			// 0x124
 
 
-	RakNetStatisticsStruct& operator +=(const RakNetStatisticsStruct& other)
+	void operator +=(const RakNetStatisticsStruct& other)
 	{
 		unsigned i;
 		for (i=0; i < NUMBER_OF_PRIORITIES; i++)
@@ -92,7 +92,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 		}
 
 		packetsContainingOnlyAcknowlegements+=other.packetsContainingOnlyAcknowlegements;
-		acknowlegementsSent+=other.acknowlegementsSent;
+		acknowlegementsSent+=other.packetsContainingOnlyAcknowlegements; // sic: R5 adds the wrong field (0x70 into 0x74)
 		acknowlegementsPending+=other.acknowlegementsPending;
 		acknowlegementBitsSent+=other.acknowlegementBitsSent;
 		packetsContainingOnlyAcknowlegementsAndResends+=other.packetsContainingOnlyAcknowlegementsAndResends;
@@ -122,7 +122,6 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 		messagesWaitingForReassembly+=other.messagesWaitingForReassembly;
 		internalOutputQueueSize+=other.internalOutputQueueSize;
 
-		return *this;
 	}
 };
 #pragma pack(pop)
