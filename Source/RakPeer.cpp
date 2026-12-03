@@ -1112,19 +1112,19 @@ unsigned short RakPeer::GetMaximumNumberOfPeers( void ) const
 // for samp compatibility
 void RakPeer::RegisterAsRemoteProcedureCall( int* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
 {
-	if ( uniqueID == 0 || *((unsigned char*)uniqueID) == 0 || functionPointer == 0 )
+	if ( uniqueID == 0 || *reinterpret_cast<const char*>(uniqueID) == 0 || functionPointer == 0 )
 		return;
 
-	rpcMap.AddIdentifierWithFunction( *((unsigned char*)uniqueID), (void*)functionPointer, false );
+	rpcMap.AddIdentifierWithFunction( *reinterpret_cast<const char*>(uniqueID), (void*)functionPointer, false );
 }
 
 // for samp compatibility
 void RakPeer::RegisterClassMemberRPC( int* uniqueID, void *functionPointer )
 {
-	if ( uniqueID == 0 || *((unsigned char*)uniqueID) == 0 || functionPointer == 0 )
+	if ( uniqueID == 0 || *reinterpret_cast<const char*>(uniqueID) == 0 || functionPointer == 0 )
 		return;
 
-	rpcMap.AddIdentifierWithFunction( *((unsigned char*)uniqueID), functionPointer, true );
+	rpcMap.AddIdentifierWithFunction( *reinterpret_cast<const char*>(uniqueID), functionPointer, true );
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2875,7 +2875,7 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 
     rpcParms.input = userData;
     node->staticFunctionPointer( &rpcParms );
-    if ( usedAlloca == false )
+    if ( usedAlloca == false && userData )
         delete [] userData;
     return true;
 }
