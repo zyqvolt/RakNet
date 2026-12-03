@@ -3609,6 +3609,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	RakPeer::RemoteSystemStruct *remoteSystem;
 	playerId.binaryAddress = binaryAddress;
 	playerId.port = port;
+	bool protocolViolation = false; // for samp compatibility
 
 #if !defined(_COMPATIBILITY_1)
 	if (rakPeer->IsBanned( rakPeer->PlayerIDToDottedIP( playerId ) ))
@@ -3616,7 +3617,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
 			rakPeer->messageHandlerList[i]->OnDirectSocketReceive(data, length*8, playerId);
 
-		char c[2];
+		unsigned char c[2];
 		c[0] = ID_CONNECTION_BANNED;
 		c[1] = 0; // Pad, some routers apparently block 1 byte packets
 
@@ -3728,14 +3729,15 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 
 		return;
 	}
-	// Connecting to a system we are already connected to.
-	else if ((unsigned char)(data)[0] == (unsigned char) ID_CONNECTION_ATTEMPT_FAILED && length <= sizeof(unsigned char)*2)
+	// for samp compatibility (later RakNet): a refused connection attempt is removed from the queue and reported
+	else if (((unsigned char)(data)[0] == ID_CONNECTION_ATTEMPT_FAILED ||
+		(unsigned char)(data)[0] == ID_NO_FREE_INCOMING_CONNECTIONS ||
+		(unsigned char)(data)[0] == ID_CONNECTION_BANNED) && length <= sizeof(unsigned char)*2)
 	{
-		// Remove the connection attempt from the buffered commands
 		RakPeer::RequestedConnectionStruct *rcsFirst, *rcs;
+		bool connectionAttemptCancelled=false;
 		rcsFirst = rakPeer->requestedConnectionList.ReadLock();
 		rcs=rcsFirst;
-		bool connectionAttemptCancelled=false;
 		while (rcs)
 		{
 			if (rcs->actionToTake==RakPeer::RequestedConnectionStruct::CONNECT && rcs->playerId==playerId)
@@ -3746,15 +3748,12 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 					rakPeer->requestedConnectionList.ReadUnlock();
 					rcsFirst=rakPeer->requestedConnectionList.ReadLock();
 					rcs=rcsFirst;
+					continue;
 				}
 				else
 				{
-					// Hole in the middle
 					rcs->playerId=UNASSIGNED_PLAYER_ID;
-					rcs=rakPeer->requestedConnectionList.ReadLock();
 				}
-
-				continue;
 			}
 
 			rcs=rakPeer->requestedConnectionList.ReadLock();
@@ -3767,105 +3766,25 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		{
 			// Tell user of connection attempt failed
 			packet=AllocPacket(sizeof( char ));
-			packet->data[ 0 ] = ID_CONNECTION_ATTEMPT_FAILED; // Attempted a connection and couldn't
+			packet->data[ 0 ] = data[0]; // Attempted failed, no free incoming connections, or banned
 			packet->bitSize = ( sizeof( char ) * 8);
 			packet->playerId = playerId;
 			packet->playerIndex = 65535;
 			rakPeer->AddPacketToProducer(packet);
 		}
 	}
+	// Connecting to a system we are already connected to.
 	// We didn't check this datagram to see if it came from a connected system or not yet.
 	// Therefore, this datagram must be under 17 bits - otherwise it may be normal network traffic as the min size for a raknet send is 17 bits
 	else if ((unsigned char)(data)[0] == ID_OPEN_CONNECTION_REQUEST && length == sizeof(unsigned char)+sizeof(unsigned short))
 	{
-		for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
-			rakPeer->messageHandlerList[i]->OnDirectSocketReceive(data, length*8, playerId);
-
-        // for samp compatibility: validate the cookie before allocating a slot
-        // the client resends the challenge XORed with 0x6969
-        if (SocketLayer::Instance()->IsServerDatagramMode())
-        {
-            unsigned short received = 0;
-            memcpy(&received, data + 1, sizeof(received));
-            const unsigned short challenge = GetServerCookieChallenge();
-            if (serverCookieVerification &&
-                static_cast<unsigned short>(received ^ OPEN_CONNECTION_COOKIE_XOR) != challenge)
-            {
-                unsigned char reply[3];
-                reply[0] = ID_OPEN_CONNECTION_COOKIE;
-                memcpy(reply + 1, &challenge, sizeof(challenge));
-                for (unsigned j = 0; j < rakPeer->messageHandlerList.Size(); ++j)
-                    rakPeer->messageHandlerList[j]->OnDirectSocketSend((char*)reply, 24, playerId);
-                SocketLayer::Instance()->SendTo(rakPeer->connectionSocket,
-                    (char*)reply, sizeof(reply), playerId.binaryAddress, playerId.port);
-                return;
-            }
-        }
-
-        if (SocketLayer::Instance()->IsServerDatagramMode())
-        {
-            // check the global admission interval before slot lookup
-            const RakNetTime now = RakNet::GetTime();
-            const int interval = serverMinimumConnectionTime;
-            if (serverLastRequestTime != 0 && interval > 0 &&
-                static_cast<RakNetTime>(now - serverLastRequestTime) <
-                    static_cast<RakNetTime>(interval))
-            {
-                if (serverLastWarningTime == 0 ||
-                    static_cast<RakNetTime>(now - serverLastWarningTime) >
-                        static_cast<RakNetTime>(interval))
-                    serverLastWarningTime = now;
-                serverRejectedRequestIP = playerId.binaryAddress;
-                return;
-            }
-            serverRejectedRequestIP = 0;
-            serverLastRequestTime = now;
-        }
-
 		// If this guy is already connected and they initiated the connection, ignore the connection request
 		RakPeer::RemoteSystemStruct *rss = rakPeer->GetRemoteSystemFromPlayerID( playerId, true, true );
 		if (rss==0 || rss->weInitiatedTheConnection==true)
 		{
-            if (SocketLayer::Instance()->IsServerDatagramMode())
-            {
-                // count active remote systems from this IP
-                unsigned fromIP = 0;
-                unsigned active = 0;
-                for (unsigned n = 0; n < rakPeer->maximumNumberOfPeers; ++n)
-                {
-                    const RakPeer::RemoteSystemStruct &candidate = rakPeer->remoteSystemList[n];
-                    if (!candidate.isActive)
-                        continue;
-                    ++active;
-                    if (candidate.playerId.binaryAddress == playerId.binaryAddress &&
-                        (candidate.connectMode == RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER ||
-                         candidate.remoteStateBytes[2] == 0))
-                        ++fromIP;
-                }
-                // reject excess same-IP connections or a recent retry
-                const RakNetTime now = RakNet::GetTime();
-                const bool repeatedNearFull =
-                    serverLastAcceptedIP == playerId.binaryAddress &&
-                    static_cast<RakNetTime>(now - serverLastAcceptedTime) < 30000 &&
-                    rakPeer->maximumNumberOfPeers != 0 &&
-                    active == static_cast<unsigned>(rakPeer->maximumNumberOfPeers - 1);
-                if (fromIP > 30 || repeatedNearFull)
-                {
-                    rakPeer->AddToBanList(rakPeer->PlayerIDToDottedIP(playerId), 120000);
-                    return;
-                }
-            }
-            // Assign new remote system
+			// Assign new remote system
 			if (rss==0)
-            {
-                rss=rakPeer->AssignPlayerIDToRemoteSystemList(playerId, RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER);
-                if (rss && SocketLayer::Instance()->IsServerDatagramMode())
-                {
-                    // remember the last allocated slot's IP
-                    serverLastAcceptedIP = playerId.binaryAddress;
-                    serverLastAcceptedTime = RakNet::GetTime();
-                }
-            }
+				rss=rakPeer->AssignPlayerIDToRemoteSystemList(playerId, RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER);
 
 			unsigned char c[2];
 			if (rss) // If this guy is already connected remote system will be 0
@@ -3874,9 +3793,6 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 				c[0] = ID_NO_FREE_INCOMING_CONNECTIONS;
 			c[1] = 0; // Pad, some routers apparently block 1 byte packets
 
-			unsigned i;
-			for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
-				rakPeer->messageHandlerList[i]->OnDirectSocketSend((char*)&c, 16, playerId);
 			SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (char*)&c, 2, playerId.binaryAddress, playerId.port );
 
 			return;
@@ -3892,9 +3808,6 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 				c[0] = ID_CONNECTION_ATTEMPT_FAILED;
 				c[1] = 0; // Pad, some routers apparently block 1 byte packets
 
-				unsigned i;
-				for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
-					rakPeer->messageHandlerList[i]->OnDirectSocketSend((char*)&c, 16, playerId);
 				SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (char*)&c, 2, playerId.binaryAddress, playerId.port );
 			}
 		}
@@ -3917,22 +3830,12 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	if ( remoteSystem )
 	{
 		// for samp compatibility: 8-byte boundary
-		if (remoteSystem->connectMode==RakPeer::RemoteSystemStruct::SET_ENCRYPTION_ON_MULTIPLE_16_BYTE_PACKET && (length%8)==0)
+		if (remoteSystem->connectMode==RakPeer::RemoteSystemStruct::SET_ENCRYPTION_ON_MULTIPLE_16_BYTE_PACKET && length>=8 && (length%8)==0)
 			remoteSystem->reliabilityLayer.SetEncryptionKey( remoteSystem->AESKey );
 
 		// Handle regular incoming data
 		// HandleSocketReceiveFromConnectedPlayer is only safe to be called from the same thread as Update, which is this thread
-        bool protocolViolation = false;
-        const bool received = remoteSystem->reliabilityLayer.HandleSocketReceiveFromConnectedPlayer(
-            data, length, playerId, rakPeer->messageHandlerList, rakPeer->MTUSize,
-            &protocolViolation);
-        if (protocolViolation)
-        {
-            // for samp compatibility: block the IP for 60000 ms
-            rakPeer->AddToBanList(rakPeer->PlayerIDToDottedIP(playerId), 60000);
-            return;
-        }
-        if (received == false)
+		if ( remoteSystem->reliabilityLayer.HandleSocketReceiveFromConnectedPlayer( data, length, playerId, rakPeer->messageHandlerList, rakPeer->MTUSize, &protocolViolation ) == false )
 		{
 			// These kinds of packets may have been duplicated and incorrectly determined to be
 			// cheat packets.  Anything else really is a cheat packet
@@ -3954,6 +3857,11 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 				packet->playerIndex = ( PlayerIndex ) rakPeer->GetIndexFromPlayerID( playerId, true );
 				rakPeer->AddPacketToProducer(packet);
 			}
+		}
+		else if ( protocolViolation )
+		{
+			// for samp compatibility: block the IP for 60000 ms
+			rakPeer->AddToBanList( rakPeer->PlayerIDToDottedIP( playerId ), 60000 );
 		}
 	}
 	else
