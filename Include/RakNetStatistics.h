@@ -71,8 +71,16 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	double bitsPerSecond;
 	RakNetTime connectionStartTime;
 
+	// SA-MP 0.3.7-R5: packet-rate windows are part of the statistics block (struct is 0x128 bytes)
+	RakNetTime messageWindowStart;		// 0x110
+	unsigned messageWindowCount;		// 0x114
+	unsigned messagePreviousCount;		// 0x118
+	RakNetTime ackWindowStart;			// 0x11c
+	unsigned ackWindowCount;			// 0x120
+	unsigned ackPreviousCount;			// 0x124
 
-	RakNetStatisticsStruct operator +=(const RakNetStatisticsStruct& other)
+
+	RakNetStatisticsStruct& operator +=(const RakNetStatisticsStruct& other)
 	{
 		unsigned i;
 		for (i=0; i < NUMBER_OF_PRIORITIES; i++)

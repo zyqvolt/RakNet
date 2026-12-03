@@ -181,16 +181,14 @@ void ReliabilityLayer::InitializeVariables( void )
 	memset( waitingForSequencedPacketReadIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
 	memset( waitingForOrderedPacketWriteIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
 	memset( waitingForSequencedPacketWriteIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
-	// The native clear covers statistics and the six adjacent rate-window fields.
-	memset( &statistics, 0, sizeof(statistics) + sizeof(ackWindowStart) + sizeof(ackWindowCount) + sizeof(ackPreviousCount)
-		+ sizeof(messageWindowStart) + sizeof(messageWindowCount) + sizeof(messagePreviousCount) );
+	memset( &statistics, 0, sizeof( statistics ) );
 	statistics.connectionStartTime = RakNet::GetTime();
-	ackWindowStart = RakNet::GetTime();
-	ackWindowCount = 0;
-	ackPreviousCount = 0;
-	messageWindowStart = RakNet::GetTime();
-	messageWindowCount = 0;
-	messagePreviousCount = 0;
+	statistics.messageWindowStart = RakNet::GetTime();
+	statistics.messageWindowCount = 0;
+	statistics.messagePreviousCount = 0;
+	statistics.ackWindowStart = RakNet::GetTime();
+	statistics.ackWindowCount = 0;
+	statistics.ackPreviousCount = 0;
 	reliabilitySizeInBits = 4;
 	splitPacketId = 0;
 	messageNumber = 0;
@@ -410,6 +408,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				//printf("Got Ack for %i. resendList.Size()=%i sendQueue[0].Size() = %i\n",internalPacket->messageNumber, resendList.Size(), sendQueue[0].Size());
 				ackedHistogramCounter=RemovePacketFromResendListAndDeleteOlderReliableSequenced( messageNumber, time );
 
+                ++statistics.ackWindowCount;
+
 
 #ifdef _DEBUG_LOGGER
 				{
@@ -540,6 +540,14 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			}
 
 			statistics.messagesReceived++;
+
+            ++statistics.messageWindowCount;
+            if ((RakNetTime)(receiveTime - statistics.messageWindowStart) > 1000)
+            {
+                statistics.messageWindowStart = receiveTime;
+                statistics.messagePreviousCount = statistics.messageWindowCount;
+                statistics.messageWindowCount = 0;
+            }
 
 
 			// If the allocated buffer is > DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE and it is 3x greater than the number of elements actually being used
