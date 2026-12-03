@@ -146,9 +146,15 @@ Packet *AllocPacket(unsigned dataSize)
 Packet *AllocPacket(unsigned dataSize, unsigned char *data)
 {
 	Packet *p = (Packet *)malloc(sizeof(Packet));
-	p->data=data;
-	p->length=dataSize;
-	p->deleteData=true;
+	p->data=0;
+	p->length=0;
+	p->deleteData=false;
+	if (dataSize && data)
+	{
+		p->data=data;
+		p->length=dataSize;
+		p->deleteData=true;
+	}
 	return p;
 }
 
@@ -4185,7 +4191,8 @@ bool RakPeer::RunUpdateCycle( void )
 
 						if ( byteSize > BITS_TO_BYTES( bitSize ) )   // Probably the case - otherwise why decompress?
 						{
-							delete [] data;
+							if (data)
+								delete [] data;
 							data = new unsigned char [ byteSize ];
 						}
 						memcpy( data, dataBitStream.GetData(), byteSize );
@@ -4203,11 +4210,13 @@ bool RakPeer::RunUpdateCycle( void )
 					if ( (unsigned char)(data)[0] == ID_CONNECTION_REQUEST )
 					{
 						ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
-						delete [] data;
+						if (data)
+							delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_AUTH_KEY && HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
 					{
-						delete [] data;
+						if (data)
+							delete [] data;
 					}
 					else
 					{
@@ -4219,7 +4228,8 @@ bool RakPeer::RunUpdateCycle( void )
 #if !defined(_COMPATIBILITY_1)
 						AddToBanList(PlayerIDToDottedIP(playerId), remoteSystem->reliabilityLayer.GetTimeoutTime());
 #endif
-						delete [] data;
+						if (data)
+							delete [] data;
 					}
 				}
 				else
@@ -4232,7 +4242,8 @@ bool RakPeer::RunUpdateCycle( void )
 						// 04/28/06 Downgrading connections from connected will close the connection due to security at ((remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED && time > remoteSystem->connectionTime && time - remoteSystem->connectionTime > 10000))
 						if (remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED)
 							ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
-						delete [] data;
+						if (data)
+							delete [] data;
 					}
 					// for samp compatibility: a connected system's auth key goes to the game
 					else if ( (unsigned char)data[0] == ID_AUTH_KEY )
@@ -4321,7 +4332,8 @@ bool RakPeer::RunUpdateCycle( void )
 								remoteSystem->pingAndClockDifferentialWriteIndex = 0;
 						}
 
-						delete [] data;
+						if (data)
+							delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_INTERNAL_PING && byteSize == sizeof(unsigned char)+sizeof(RakNetTime) )
 					{
@@ -4338,7 +4350,8 @@ bool RakPeer::RunUpdateCycle( void )
 						outBitStream.Write(timeMS);
 						SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), SYSTEM_PRIORITY, UNRELIABLE, 0, playerId, false, false, timeMS );
 
-						delete [] data;
+						if (data)
+							delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_DISCONNECTION_NOTIFICATION )
 					{
