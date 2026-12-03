@@ -20,9 +20,6 @@
 #include "Rand.h"
 #include <time.h>
 
-// Implemented in RakPeer.cpp; server-only cookie state.
-void InitializeServerCookie(unsigned int seed);
-void UpdateServerCookie();
 
 #ifdef _MSC_VER
 #pragma warning( push )

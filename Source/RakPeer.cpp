@@ -122,64 +122,6 @@ static const unsigned int SYN_COOKIE_OLD_RANDOM_NUMBER_DURATION = 5000;
 // for samp compatibility: keep the cookie outside the request queue
 static unsigned int openConnectionCookie = 0; // low word holds the cookie (R5 loads it as a DWORD)
 static unsigned int OPEN_CONNECTION_COOKIE_XOR = 0x6969; // a writable global in R5, not an immediate
-// for samp compatibility: use the MSVC CRT random sequence
-static unsigned int serverCrtRandState = 1;
-static unsigned int serverHandshakeSeed = 0;
-static unsigned int serverCookieSeed = 0;
-static RakNetTime serverCookieSeedTime = 0;
-static bool serverCookieVerification = true;
-static unsigned int serverLastAcceptedIP = 0;
-static RakNetTime serverLastAcceptedTime = 0;
-// minimum connection time defaults to zero
-static int serverMinimumConnectionTime = 0;
-static RakNetTime serverLastRequestTime = 0;
-static RakNetTime serverLastWarningTime = 0;
-static unsigned int serverRejectedRequestIP = 0;
-
-static unsigned int ServerCrtRand()
-{
-    serverCrtRandState = serverCrtRandState * 0x343FDu + 0x269EC3u;
-    return (serverCrtRandState >> 16) & 0x7FFFu;
-}
-
-void InitializeServerCookie(unsigned int crtSeed)
-{
-    serverCrtRandState = crtSeed;
-    serverHandshakeSeed = ServerCrtRand(); // initial CRT seed
-    serverCookieSeed = ServerCrtRand();
-    serverCookieSeedTime = RakNet::GetTime();
-    serverCookieVerification = true;
-    serverLastAcceptedIP = 0;
-    serverLastAcceptedTime = 0;
-}
-
-// for samp compatibility: refresh the seed from the main loop
-void UpdateServerCookie()
-{
-    const RakNetTime now = RakNet::GetTime();
-    if ((int)(now - serverCookieSeedTime) > 300000)
-    {
-        serverCookieSeed = ServerCrtRand();
-        serverCookieSeedTime = now;
-    }
-}
-
-void SetServerCookieVerification(bool enabled)
-{
-    serverCookieVerification = enabled;
-}
-
-// set before RakServer::Start
-void SetServerMinimumConnectionTime(int milliseconds)
-{
-    serverMinimumConnectionTime = milliseconds;
-}
-
-unsigned short GetServerCookieChallenge()
-{
-    return static_cast<unsigned short>(3U ^ serverCookieSeed);
-}
-
 static const int MAX_OFFLINE_DATA_LENGTH=400; // I set this because I limit ID_CONNECTION_REQUEST to 512 bytes, and the password is appended to that packet.
 
 //#define _DO_PRINTF
