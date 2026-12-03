@@ -3020,7 +3020,7 @@ void RakPeer::SecuredConnectionConfirmation( RakPeer::RemoteSystemStruct * remot
 			memcmp( n, publicKeyN, sizeof( RSA_BIT_SIZE ) ) != 0 )
 		{
 			packet=AllocPacket(1);
-			packet->data[ 0 ] = ID_RSA_PUBLIC_KEY_MISMATCH;
+			packet->data[ 0 ] = ID_INITIALIZE_ENCRYPTION; // sic: R5 reports a key mismatch as ID_INITIALIZE_ENCRYPTION (0x23)
 			packet->bitSize = sizeof( char ) * 8;
 			packet->playerId = remoteSystem->playerId;
 			packet->playerIndex = ( PlayerIndex ) GetIndexFromPlayerID( packet->playerId, true );
