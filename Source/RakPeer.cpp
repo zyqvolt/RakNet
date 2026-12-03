@@ -4114,6 +4114,10 @@ bool RakPeer::RunUpdateCycle( void )
 	if (rcsFirst)
 		requestedConnectionList.CancelReadLock(rcsFirst);
 
+	// for samp compatibility: R5 takes the time again for the remote system loop
+	timeNS=0;
+	timeMS=0;
+
 	 
 	// remoteSystemList in network thread
 	for ( remoteSystemIndex = 0; remoteSystemIndex < maximumNumberOfPeers; ++remoteSystemIndex )
@@ -4317,6 +4321,15 @@ bool RakPeer::RunUpdateCycle( void )
 						if (remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED)
 							ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
 						delete [] data;
+					}
+					// for samp compatibility: a connected system's auth key goes to the game
+					else if ( (unsigned char)data[0] == ID_AUTH_KEY )
+					{
+						packet=AllocPacket(byteSize, data);
+						packet->bitSize = byteSize*8;
+						packet->playerId = playerId;
+						packet->playerIndex = ( PlayerIndex ) GetIndexFromPlayerID( playerId, true );
+						AddPacketToProducer(packet);
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_NEW_INCOMING_CONNECTION && byteSize == sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned short) )
 					{
@@ -4644,7 +4657,7 @@ bool RakPeer::RunUpdateCycle( void )
 					}
 					else
 					{
-						if ((unsigned char)data[0] == ID_AUTH_KEY || data[0]>=(unsigned char)ID_RPC)
+						if (data[0]>=(unsigned char)ID_RPC)
 						{
 							packet=AllocPacket(byteSize, data);
 							packet->bitSize = bitSize;
