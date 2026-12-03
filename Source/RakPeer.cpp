@@ -2727,10 +2727,6 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 				remoteSystem->pingAndClockDifferential[ j ].clockDifferential = 0;
 			}
 
-			// for samp compatibility
-			remoteSystem->remoteStateBytes[0] = 0;
-			remoteSystem->remoteStateBytes[1] = 0;
-			remoteSystem->remoteStateBytes[2] = 0;
 			remoteSystem->connectMode=connectionMode;
 			remoteSystem->pingAndClockDifferentialWriteIndex = 0;
 			remoteSystem->lowestPing = 65535;
@@ -2741,6 +2737,10 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 			remoteSystem->myExternalPlayerId = UNASSIGNED_PLAYER_ID;
 			remoteSystem->setAESKey=false;
 			remoteSystem->lastReliableSend=time;
+			// for samp compatibility
+			remoteSystem->remoteStateBytes[0] = 0;
+			remoteSystem->remoteStateBytes[1] = 0;
+			remoteSystem->remoteStateBytes[2] = 0;
 
 			// Reserve this reliability layer for ourselves.
 			remoteSystem->reliabilityLayer.Reset(true);
