@@ -671,9 +671,6 @@ bool RakPeer::Connect( const char* host, unsigned short remotePort, char* passwo
 	if ( ( strcmp( host, "127.0.0.1" ) == 0 || strcmp( host, "0.0.0.0" ) == 0 ) && remotePort == myPlayerId.port )
 		return false;
 
-	// for samp compatibility
-	SocketLayer::Instance()->SetDatagramPort( remotePort );
-
 	return SendConnectionRequest( host, remotePort, passwordData, passwordDataLength );
 }
 
