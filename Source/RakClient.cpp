@@ -43,7 +43,6 @@ RakClient::~RakClient()
 bool RakClient::Connect( const char* host, unsigned short serverPort, unsigned short clientPort, unsigned int depreciated, int threadSleepTimer )
 {
 	RakPeer::Disconnect( 100 );
-	SocketLayer::Instance()->SetServerDatagramMode(false);
 	
 	RakPeer::Initialize( 1, clientPort, threadSleepTimer );
 	
