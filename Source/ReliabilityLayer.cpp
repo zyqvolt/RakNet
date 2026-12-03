@@ -181,8 +181,16 @@ void ReliabilityLayer::InitializeVariables( void )
 	memset( waitingForSequencedPacketReadIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
 	memset( waitingForOrderedPacketWriteIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
 	memset( waitingForSequencedPacketWriteIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
-	memset( &statistics, 0, sizeof( statistics ) );
+	// The native clear covers statistics and the six adjacent rate-window fields.
+	memset( &statistics, 0, sizeof(statistics) + sizeof(ackWindowStart) + sizeof(ackWindowCount) + sizeof(ackPreviousCount)
+		+ sizeof(messageWindowStart) + sizeof(messageWindowCount) + sizeof(messagePreviousCount) );
 	statistics.connectionStartTime = RakNet::GetTime();
+	ackWindowStart = RakNet::GetTime();
+	ackWindowCount = 0;
+	ackPreviousCount = 0;
+	messageWindowStart = RakNet::GetTime();
+	messageWindowCount = 0;
+	messagePreviousCount = 0;
 	reliabilitySizeInBits = 4;
 	splitPacketId = 0;
 	messageNumber = 0;
@@ -205,13 +213,6 @@ void ReliabilityLayer::InitializeVariables( void )
 	histogramReceiveMarker=0;
 	noPacketlossIncreaseCount=0;
 	nextAckTime=statistics.connectionStartTime;
-
-    ackWindowStart = 0;
-    ackWindowCount = 0;
-    ackPreviousCount = 0;
-    messageWindowStart = 0;
-    messageWindowCount = 0;
-    messagePreviousCount = 0;
 
 	receivedPacketsBaseIndex=0;
 	resetReceivedPackets=true;
@@ -1851,7 +1852,7 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	}
 
 	// Read if this is a split packet (1 bit)
-	bool isSplitPacket;
+	bool isSplitPacket = false;
 
 	bitStreamSucceeded = bitStream->Read( isSplitPacket );
 
@@ -1906,7 +1907,7 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	}
 
 	else
-		internalPacket->splitPacketIndex = internalPacket->splitPacketCount = 0;
+		internalPacket->splitPacketCount = internalPacket->splitPacketIndex = 0;
 
 	// Optimization - do byte alignment here
 	//unsigned char zero;
