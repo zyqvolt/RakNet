@@ -183,12 +183,6 @@ void ReliabilityLayer::InitializeVariables( void )
 	memset( waitingForSequencedPacketWriteIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
 	memset( &statistics, 0, sizeof( statistics ) );
 	statistics.connectionStartTime = RakNet::GetTime();
-	statistics.field_110 = RakNet::GetTime();
-	statistics.field_114 = 0;
-	statistics.field_118 = 0;
-	statistics.field_11C = RakNet::GetTime();
-	statistics.field_120 = 0;
-	statistics.field_124 = 0;
 	reliabilitySizeInBits = 4;
 	splitPacketId = 0;
 	messageNumber = 0;
@@ -415,7 +409,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				//printf("Got Ack for %i. resendList.Size()=%i sendQueue[0].Size() = %i\n",internalPacket->messageNumber, resendList.Size(), sendQueue[0].Size());
 				ackedHistogramCounter=RemovePacketFromResendListAndDeleteOlderReliableSequenced( messageNumber, time );
 
-                ++statistics.field_120;
 
 #ifdef _DEBUG_LOGGER
 				{
@@ -547,13 +540,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 			statistics.messagesReceived++;
 
-            ++statistics.field_114;
-            if ((RakNetTime)(receiveTime - statistics.field_110) > 1000)
-            {
-                statistics.field_110 = receiveTime;
-                statistics.field_118 = statistics.field_114;
-                statistics.field_114 = 0;
-            }
 
 			// If the allocated buffer is > DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE and it is 3x greater than the number of elements actually being used
 			if (hasReceivedPacketQueue.AllocationSize() > (unsigned int) DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE && hasReceivedPacketQueue.AllocationSize() > hasReceivedPacketQueue.Size() * 3)

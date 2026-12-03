@@ -71,13 +71,6 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	double bitsPerSecond;
 	RakNetTime connectionStartTime;
 
-	// for samp compatibility: private statistics state
-	RakNetTime field_110;
-	unsigned field_114;
-	unsigned field_118;
-	RakNetTime field_11C;
-	unsigned field_120;
-	unsigned field_124;
 
 	RakNetStatisticsStruct operator +=(const RakNetStatisticsStruct& other)
 	{
