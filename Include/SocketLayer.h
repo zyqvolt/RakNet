@@ -75,7 +75,7 @@ public:
 	SOCKET CreateBoundSocket( unsigned short port, bool blockingSocket, const char *forceHostAddress );
 
 	// for samp compatibility
-	void SetDatagramPort( unsigned short port );
+	static void SetDatagramPort( unsigned short port );
 	void SetServerDatagramMode(bool serverMode);
     bool IsServerDatagramMode() const;
 
