@@ -1085,7 +1085,7 @@ void RakPeer::DeallocatePacket( Packet *packet )
 	if ( packet == 0 )
 		return;
 
-	if (packet->deleteData)
+	if (packet->deleteData && packet->data)
 		delete packet->data;
 	free(packet);
 }
