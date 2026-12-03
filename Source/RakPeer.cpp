@@ -120,8 +120,8 @@ int PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data )
 
 static const unsigned int SYN_COOKIE_OLD_RANDOM_NUMBER_DURATION = 5000;
 // for samp compatibility: keep the cookie outside the request queue
-static unsigned short openConnectionCookie = 0;
-static const unsigned short OPEN_CONNECTION_COOKIE_XOR = 0x6969;
+static unsigned int openConnectionCookie = 0; // low word holds the cookie (R5 loads it as a DWORD)
+static unsigned int OPEN_CONNECTION_COOKIE_XOR = 0x6969; // a writable global in R5, not an immediate
 // for samp compatibility: use the MSVC CRT random sequence
 static unsigned int serverCrtRandState = 1;
 static unsigned int serverHandshakeSeed = 0;
@@ -3735,9 +3735,9 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		(unsigned char)(data)[0] == ID_CONNECTION_BANNED) && length <= sizeof(unsigned char)*2)
 	{
 		RakPeer::RequestedConnectionStruct *rcsFirst, *rcs;
-		bool connectionAttemptCancelled=false;
 		rcsFirst = rakPeer->requestedConnectionList.ReadLock();
 		rcs=rcsFirst;
+		bool connectionAttemptCancelled=false;
 		while (rcs)
 		{
 			if (rcs->actionToTake==RakPeer::RequestedConnectionStruct::CONNECT && rcs->playerId==playerId)
@@ -3748,12 +3748,15 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 					rakPeer->requestedConnectionList.ReadUnlock();
 					rcsFirst=rakPeer->requestedConnectionList.ReadLock();
 					rcs=rcsFirst;
-					continue;
 				}
 				else
 				{
+					// Hole in the middle
 					rcs->playerId=UNASSIGNED_PLAYER_ID;
+					rcs=rakPeer->requestedConnectionList.ReadLock();
 				}
+
+				continue;
 			}
 
 			rcs=rakPeer->requestedConnectionList.ReadLock();
@@ -3812,17 +3815,6 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 			}
 		}
 
-	}
-
-	// for samp compatibility
-	// cache the cookie for the connection retry
-	else if ( (unsigned char)data[0] == ID_OPEN_CONNECTION_COOKIE && length == sizeof(unsigned char)+sizeof(unsigned short) )
-	{
-		for ( i = 0; i < rakPeer->messageHandlerList.Size(); i++ )
-			rakPeer->messageHandlerList[i]->OnDirectSocketReceive( data, length * 8, playerId );
-
-		memcpy( &openConnectionCookie, data + 1, sizeof(openConnectionCookie) );
-		return;
 	}
 
 	// See if this datagram came from a connected system
@@ -3927,6 +3919,11 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 			packet->playerId = playerId;
 			packet->playerIndex = ( PlayerIndex ) rakPeer->GetIndexFromPlayerID( playerId, true );
 			rakPeer->AddPacketToProducer(packet);
+		}
+		// for samp compatibility: cache the server cookie for the connection retry
+		else if ((unsigned char) data[ 0 ] == ID_OPEN_CONNECTION_COOKIE && length == sizeof(unsigned char)+sizeof(unsigned short))
+		{
+			*(unsigned short*)&openConnectionCookie = *(unsigned short*)(data + 1);
 		}
 	}
 }
