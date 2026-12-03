@@ -181,29 +181,30 @@ enum
 	/// [RakNetTransport] 56
 	ID_TRANSPORT_STRING,
 
-	/// [ReplicaManager] 57
-	ID_REPLICA_MANAGER_CONSTRUCTION,
-	/// [ReplicaManager] 58
-	ID_REPLICA_MANAGER_DESTRUCTION,
-	/// [ReplicaManager] 59
-	ID_REPLICA_MANAGER_SCOPE_CHANGE,
-	/// [ReplicaManager] 60
-	ID_REPLICA_MANAGER_SERIALIZE,
-	/// [ReplicaManager] 61
-	ID_REPLICA_MANAGER_DOWNLOAD_COMPLETE,
-
-	/// [ConnectionGraph] 62
+	// SA-MP 0.3.7-R5 (older RakNet order): ConnectionGraph ids before ReplicaManager ids
+	/// [ConnectionGraph] 57
 	ID_CONNECTION_GRAPH_REQUEST,
-	/// [ConnectionGraph] 63
+	/// [ConnectionGraph] 58
 	ID_CONNECTION_GRAPH_REPLY,
-	/// [ConnectionGraph] 64
+	/// [ConnectionGraph] 59
 	ID_CONNECTION_GRAPH_UPDATE,
-	/// [ConnectionGraph] 65
+	/// [ConnectionGraph] 60
 	ID_CONNECTION_GRAPH_NEW_CONNECTION,
-	/// [ConnectionGraph] 66
+	/// [ConnectionGraph] 61
 	ID_CONNECTION_GRAPH_CONNECTION_LOST,
-	/// [ConnectionGraph] 67
+	/// [ConnectionGraph] 62
 	ID_CONNECTION_GRAPH_DISCONNECTION_NOTIFICATION,
+
+	/// [ReplicaManager] 63
+	ID_REPLICA_MANAGER_CONSTRUCTION,
+	/// [ReplicaManager] 64
+	ID_REPLICA_MANAGER_DESTRUCTION,
+	/// [ReplicaManager] 65
+	ID_REPLICA_MANAGER_SCOPE_CHANGE,
+	/// [ReplicaManager] 66
+	ID_REPLICA_MANAGER_SERIALIZE,
+	/// [ReplicaManager] 67
+	ID_REPLICA_MANAGER_DOWNLOAD_COMPLETE,
 
 	/// [Router] 68
 	ID_ROUTE_AND_MULTICAST,
