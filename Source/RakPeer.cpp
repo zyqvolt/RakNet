@@ -1369,6 +1369,10 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 	unsigned index;
 	RakNetTime time = RakNet::GetTime();
 
+	// SA-MP 0.3.7-R5: never ban the local host (checked before the null tests, as in R5)
+	if ( strcmp( IP, "127.0.0.1" ) == 0 )
+		return ;
+
 	if ( IP == 0 || IP[ 0 ] == 0 || strlen( IP ) > 15 )
 		return ;
 
