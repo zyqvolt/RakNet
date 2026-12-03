@@ -57,11 +57,6 @@ bool RakServer::Start( unsigned short AllowedPlayers, unsigned int depreciated, 
 	bool init;
 
 	RakPeer::Disconnect( 30 );
-	SocketLayer::Instance()->SetServerDatagramMode(true);
-	SocketLayer::Instance()->SetDatagramPort(port);
-    // Initialize before the network thread can receive a request.
-    // for samp compatibility: seed CRT random using epoch seconds
-    InitializeServerCookie((unsigned int)time(0));
 
 	init = RakPeer::Initialize( AllowedPlayers, port, threadSleepTimer, forceHostAddress );
 	RakPeer::SetMaximumIncomingConnections( AllowedPlayers );
@@ -125,13 +120,12 @@ bool RakServer::SendImmediate( RakNet::BitStream *bitStream, PacketPriority prio
 
 Packet* RakServer::Receive( void )
 {
-    UpdateServerCookie();
 	Packet *packet = RakPeer::Receive();
 	if (RakPeer::IsActive() && synchronizedRandomInteger)
 	{
 		RakNetTime time = RakNet::GetTime();
 		if (time > nextSeedUpdate ||
-		    (packet && packet->length > 0 && packet->data[0] == ID_NEW_INCOMING_CONNECTION))
+		    (packet && packet->data[0] == ID_NEW_INCOMING_CONNECTION))
 		{
 			if (time > nextSeedUpdate)
 				nextSeedUpdate = time + 9000;
@@ -145,7 +139,7 @@ Packet* RakServer::Receive( void )
 			outBitStream.Write((unsigned char)ID_SET_RANDOM_NUMBER_SEED);
 			outBitStream.Write(seed);
 			outBitStream.Write(nextSeed);
-			if (packet && packet->length > 0 && packet->data[0] == ID_NEW_INCOMING_CONNECTION)
+			if (packet && packet->data[0] == ID_NEW_INCOMING_CONNECTION)
 				Send(&outBitStream, SYSTEM_PRIORITY, RELIABLE, 0, packet->playerId, false);
 			else
 				Send(&outBitStream, SYSTEM_PRIORITY, RELIABLE, 0, UNASSIGNED_PLAYER_ID, true);
