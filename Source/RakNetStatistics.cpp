@@ -40,7 +40,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
         lastSentBits=s->totalBitsSent;
         lastReceivedBits=s->bitsReceived;
         lastSampleTime=RakNet::GetTime();
-        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0L/(long double)s->totalBitsSent);
+        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0f/(long double)s->totalBitsSent);
         sprintf(buffer,
             "Messages in Send buffer: %u\n"
             "Messages sent: %u\n"
@@ -78,11 +78,9 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
     }
     if (verbosityLevel==2) {
         unsigned elapsedMs=RakNet::GetTime()-s->connectionStartTime;
-        double elapsedTime=(double)elapsedMs*(double)0.001f;
+        float elapsedTime=elapsedMs*0.001f;
         double inverseSeconds=1.0/elapsedTime;
-        double bpsSent=(double)s->totalBitsSent*inverseSeconds;
-        double bpsReceived=(double)s->bitsReceived*inverseSeconds;
-        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0L/(long double)s->totalBitsSent);
+        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0f/(long double)s->totalBitsSent);
         // Native x86 call passes 64-bit BITS_TO_BYTES values to legacy %u fields.
         // Do not add narrowing casts here: that changes actual vararg layout.
         sprintf(buffer,
@@ -155,13 +153,13 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->messagesWaitingForReassembly,
 			s->internalOutputQueueSize,
 			s->bitsPerSecond * 0.001,
-			elapsedTime,
-			bpsSent * 0.001,
-			bpsReceived * 0.001);
+			(double)elapsedTime,
+			(double)s->totalBitsSent * inverseSeconds * 0.001,
+			(double)s->bitsReceived * inverseSeconds * 0.001);
         return;
     }
     if (verbosityLevel==4) {
-        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0L/(long double)s->totalBitsSent);
+        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0f/(long double)s->totalBitsSent);
         sprintf(buffer,
             "Messages in Send buffer: %u\n"
             "Messages sent: %u\n"
