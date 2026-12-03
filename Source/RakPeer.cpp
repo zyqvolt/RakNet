@@ -1141,7 +1141,10 @@ bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, Pack
 			sendListSize = 1;
 		}
 		else if ( router )
+		{
 			routeSend = true;
+			sendListSize = 1;
+		}
 	}
 	else
 	{
@@ -1171,8 +1174,10 @@ bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, Pack
 
 	RakNet::BitStream outgoingBitStream;
 
-	if ( routeSend )
+	for ( sendListIndex = 0; sendListIndex < sendListSize; sendListIndex++ )
 	{
+		outgoingBitStream.ResetWritePointer();
+
 		if ( shiftTimestamp )
 		{
 			outgoingBitStream.Write( (unsigned char)ID_TIMESTAMP );
@@ -1180,7 +1185,7 @@ bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, Pack
 		}
 
 		outgoingBitStream.Write( (unsigned char)ID_RPC );
-		outgoingBitStream.Write( (unsigned char)(*uniqueID) );
+		outgoingBitStream.Write( (char*)uniqueID, 1 );
 		outgoingBitStream.WriteCompressed( bitLength );
 
 		if ( bitLength > 0 )
@@ -1188,45 +1193,10 @@ bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, Pack
 		else
 			outgoingBitStream.WriteCompressed( (unsigned int)0 );
 
-		router->Send(
-			(const char*)outgoingBitStream.GetData(),
-			outgoingBitStream.GetNumberOfBitsUsed(),
-			priority,
-			reliability,
-			orderingChannel,
-			playerId
-		);
-	}
-	else
-	{
-		for ( sendListIndex = 0; sendListIndex < sendListSize; sendListIndex++ )
-		{
-			outgoingBitStream.ResetWritePointer();
-
-			if ( shiftTimestamp )
-			{
-				outgoingBitStream.Write( (unsigned char)ID_TIMESTAMP );
-				outgoingBitStream.Write( RakNet::GetTime() );
-			}
-
-			outgoingBitStream.Write( (unsigned char)ID_RPC );
-			outgoingBitStream.Write( (unsigned char)(*uniqueID) );
-			outgoingBitStream.WriteCompressed( bitLength );
-
-			if ( bitLength > 0 )
-				outgoingBitStream.WriteBits( (const unsigned char *)data, bitLength, false );
-			else
-				outgoingBitStream.WriteCompressed( (unsigned int)0 );
-
-			Send(
-				&outgoingBitStream,
-				priority,
-				reliability,
-				orderingChannel,
-				remoteSystemList[sendList[sendListIndex]].playerId,
-				false
-			);
-		}
+		if ( routeSend )
+			router->Send( (const char*)outgoingBitStream.GetData(), outgoingBitStream.GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId );
+		else
+			Send( &outgoingBitStream, priority, reliability, orderingChannel, remoteSystemList[sendList[sendListIndex]].playerId, false );
 	}
 
 #if defined(_COMPATIBILITY_1)
