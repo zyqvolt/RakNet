@@ -1223,14 +1223,10 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 		length = bitStream->GetNumberOfBytesUsed();
 		oldLength = length;
 
-		// TEA prepends two bytes and pads to an eight-byte boundary.
-		// Reserve before the in-place shift, without changing the payload bits.
-		const int encryptedLength = (length + 2 + 7) & ~7;
-		bitStream->AddBitsAndReallocate((encryptedLength - length) * 8);
 		encryptor.Encrypt( ( unsigned char* ) bitStream->GetData(), length, ( unsigned char* ) bitStream->GetData(), &length );
 		statistics.encryptionBitsSent += ( length - oldLength ) * 8;
 
-		assert( length == encryptedLength && ( length % 8 ) == 0 );
+		assert( ( length % 16 ) == 0 );
 	}
 	else
 	{
