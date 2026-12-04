@@ -2595,6 +2595,37 @@ void RakPeer::NotifyAndFlagForDisconnect( const PlayerID playerId, bool performI
 	}
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+unsigned short RakPeer::GetNumberOfActivePeers()
+{
+    if (!remoteSystemList || endThreads == true)
+        return 0;
+
+    unsigned short count = 0;
+    for (unsigned short i = 0; i < maximumNumberOfPeers; ++i)
+    {
+        if (remoteSystemList[i].isActive)
+            ++count;
+    }
+    return count;
+}
+
+unsigned short RakPeer::GetNumberOfUnverifiedInstances(unsigned int binaryAddress)
+{
+    if (!remoteSystemList || endThreads == true)
+        return 0;
+
+    unsigned short count = 0;
+    for (unsigned short i = 0; i < maximumNumberOfPeers; ++i)
+    {
+        const RemoteSystemStruct& system = remoteSystemList[i];
+        if (system.isActive && system.playerId.binaryAddress == binaryAddress &&
+            (system.connectMode == RemoteSystemStruct::UNVERIFIED_SENDER || !system.remoteStateBytes[2]))
+            ++count;
+    }
+    return count;
+}
+
 unsigned short RakPeer::GetNumberOfRemoteInitiatedConnections( void ) const
 {
 	unsigned short i, numberOfIncomingConnections;

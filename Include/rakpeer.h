@@ -543,6 +543,8 @@ protected:
 	void NotifyAndFlagForDisconnect( const PlayerID playerId, bool performImmediate, unsigned char orderingChannel );
 	///Returns how many remote systems initiated a connection to us
 	unsigned short GetNumberOfRemoteInitiatedConnections( void ) const;
+	unsigned short GetNumberOfActivePeers();
+	unsigned short GetNumberOfUnverifiedInstances(unsigned int binaryAddress);
 	///Get a free remote system from the list and assign our playerID to it.  Should only be called from the update thread - not the user thread
 	RemoteSystemStruct * AssignPlayerIDToRemoteSystemList( const PlayerID playerId, RemoteSystemStruct::ConnectMode connectionMode );
 	///An incoming packet has a timestamp, so adjust it to be relative to this system
