@@ -76,12 +76,10 @@ public:
 
 	// for samp compatibility
 	static void SetDatagramPort( unsigned short port );
-	void SetServerDatagramMode(bool serverMode);
-    bool IsServerDatagramMode() const;
 
-    // raw query handler on the receive thread
+    // Used by the standalone Query sample.
     typedef bool (*QueryHandler)(SOCKET, const char*, int, const sockaddr_in&);
-    void SetQueryHandler(QueryHandler handler);
+    void SetQueryHandler(QueryHandler handler) { queryHandler = handler; }
 
 	#if !defined(_COMPATIBILITY_1)
 	const char* DomainNameToIP( const char *domainName );
@@ -141,7 +139,6 @@ private:
 	
 	// for samp compatibility
 	static unsigned short datagramPortKey;
-	static bool serverDatagramMode;
     static QueryHandler queryHandler;
 
 	static bool socketLayerStarted;
