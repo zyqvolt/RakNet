@@ -494,113 +494,28 @@ bool SocketLayer::AssociateSocketWithCompletionPortAndRead( SOCKET readSocket, u
 
 int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 {
-	int len;
-	char data[ MAXIMUM_MTU_SIZE ];
-	sockaddr_in sa;
+    int len;
+    char data[MAXIMUM_MTU_SIZE];
+    sockaddr_in sa;
+    socklen_t addressLength = sizeof(sa);
+    sa.sin_family = AF_INET;
 
-	const socklen_t len2 = sizeof( struct sockaddr_in );
-	sa.sin_family = AF_INET;
+    if (s == INVALID_SOCKET)
+    {
+        *errorCode = SOCKET_ERROR;
+        return SOCKET_ERROR;
+    }
 
-#ifdef _DEBUG
-	data[ 0 ] = 0;
-	len = 0;
-	sa.sin_addr.s_addr = 0;
-#endif
-
-	if ( s == INVALID_SOCKET )
-	{
-		*errorCode = SOCKET_ERROR;
-		return SOCKET_ERROR;
-	}
-
-	len = recvfrom( s, data, MAXIMUM_MTU_SIZE, COMPATIBILITY_2_RECV_FROM_FLAGS, ( sockaddr* ) & sa, ( socklen_t* ) & len2 );
-
-	// if (len>0)
-	//  printf("Got packet on port %i\n",ntohs(sa.sin_port));
-
-	if ( len == 0 )
-	{
-#ifdef _DEBUG
-		printf( "Error: recvfrom returned 0 on a connectionless blocking call\non port %i.  This is a bug with Zone Alarm.  Please turn off Zone Alarm.\n", ntohs( sa.sin_port ) );
-		assert( 0 );
-#endif
-
-		*errorCode = SOCKET_ERROR;
-		return SOCKET_ERROR;
-	}
-
-	if ( len != SOCKET_ERROR )
-	{
-		unsigned short portnum;
-		portnum = ntohs( sa.sin_port );
-		//strcpy(ip, inet_ntoa(sa.sin_addr));
-		//if (strcmp(ip, "0.0.0.0")==0)
-		// strcpy(ip, "127.0.0.1");
-		if (serverDatagramMode)
-		{
-			// for samp compatibility: handle queries before decoding
-			if (len >= 11 && data[0] == 'S' && data[1] == 'A' && data[2] == 'M' && data[3] == 'P')
-            {
-                if (queryHandler)
-                    queryHandler(s, data, len, sa);
-				return 1;
-            }
-
-			unsigned char decoded[MAXIMUM_MTU_SIZE];
-			const int decodedLength = DecodeDatagram(data, len, static_cast<unsigned char>(datagramPortKey), decoded);
-			if (decodedLength > 0)
-				ProcessNetworkPacket(sa.sin_addr.s_addr, portnum, reinterpret_cast<const char*>(decoded), decodedLength, rakPeer);
-		}
-		else
-			ProcessNetworkPacket(sa.sin_addr.s_addr, portnum, data, len, rakPeer);
-
-		return 1;
-	}
-	else
-	{
-		*errorCode = 0;
-
-#if defined(_WIN32) && !defined(_COMPATIBILITY_1) && defined(_DEBUG)
-
-		DWORD dwIOError = WSAGetLastError();
-
-		if ( dwIOError == WSAEWOULDBLOCK )
-		{
-			return SOCKET_ERROR;
-		}
-		if ( dwIOError == WSAECONNRESET )
-		{
-#if defined(_DEBUG)
-//			printf( "A previous send operation resulted in an ICMP Port Unreachable message.\n" );
-#endif
-
-
-			unsigned short portnum=0;
-			ProcessPortUnreachable(sa.sin_addr.s_addr, portnum, rakPeer);
-			// *errorCode = dwIOError;
-			return SOCKET_ERROR;
-		}
-		else
-		{
-#if defined(_DEBUG)
-			if ( dwIOError != WSAEINTR )
-			{
-				LPVOID messageBuffer;
-				FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-					NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-					( LPTSTR ) & messageBuffer, 0, NULL );
-				// something has gone wrong here...
-				printf( "recvfrom failed:Error code - %d\n%s", dwIOError, messageBuffer );
-
-				//Free the buffer.
-				LocalFree( messageBuffer );
-			}
-#endif
-		}
-#endif
-	}
-
-	return 0; // no data
+    len = recvfrom(s, data, MAXIMUM_MTU_SIZE, COMPATIBILITY_2_RECV_FROM_FLAGS, (sockaddr*)&sa, &addressLength);
+    if (len != SOCKET_ERROR)
+    {
+        unsigned short port = ntohs(sa.sin_port);
+        if (len > 0)
+            ProcessNetworkPacket(sa.sin_addr.s_addr, port, data, len, rakPeer);
+        return 1;
+    }
+    *errorCode = 0;
+    return 0;
 }
 
 #ifdef _MSC_VER
