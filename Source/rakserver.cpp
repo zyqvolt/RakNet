@@ -442,10 +442,7 @@ PlayerID RakServer::GetPlayerIDFromIndex( int index )
 
 PlayerID RakServer::GetPlayerIDFromIndexAnyState( int index )
 {
-	// 0x45A6A0 -> 0x450130: checks bounds but not connectMode.
-	if (index >= 0 && index < maximumNumberOfPeers)
-		return remoteSystemList[index].playerId;
-	return UNASSIGNED_PLAYER_ID;
+	return RakPeer::GetPlayerIDFromIndex( index );
 }
 
 void RakServer::AddToBanList( const char *IP )
