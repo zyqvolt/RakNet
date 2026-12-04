@@ -14,6 +14,30 @@
 #pragma warning( push )
 #endif
 
+#if defined(_MSC_VER) && _MSC_VER == 1310
+typedef ConnectionGraph::PlayerIdAndGroupId GraphKey;
+typedef DataStructures::Map<GraphKey, unsigned short> GraphEdges;
+typedef DataStructures::Map<GraphKey, GraphEdges *> GraphAdjacency;
+extern template GraphEdges::Map();
+extern template GraphEdges::~Map();
+extern template GraphKey GraphEdges::GetKeyAtIndex(unsigned int) const;
+extern template void GraphEdges::Set(const GraphKey &, const unsigned short &);
+extern template __declspec(nothrow) GraphKey GraphAdjacency::GetKeyAtIndex(unsigned int) const;
+extern template GraphAdjacency::Map();
+extern template GraphAdjacency::~Map();
+extern template void GraphAdjacency::SetNew(const GraphKey &, GraphEdges * const &);
+extern template DataStructures::WeightedGraph<ConnectionGraph::PlayerIdAndGroupId, unsigned short, false>::WeightedGraph();
+extern template DataStructures::WeightedGraph<ConnectionGraph::PlayerIdAndGroupId, unsigned short, false>::~WeightedGraph();
+extern template void DataStructures::WeightedGraph<ConnectionGraph::PlayerIdAndGroupId, unsigned short, false>::AddNode(
+	const ConnectionGraph::PlayerIdAndGroupId &);
+extern template ConnectionGraph::PlayerIdAndGroupId
+	DataStructures::Queue<ConnectionGraph::PlayerIdAndGroupId>::Pop();
+template GraphEdges::MapNode::MapNode();
+template<> GraphEdges::MapNode::~MapNode() {}
+template GraphAdjacency::MapNode::MapNode();
+template<> GraphAdjacency::MapNode::~MapNode() {}
+#endif
+
 Router::Router()
 {
 	graph=0;

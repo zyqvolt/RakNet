@@ -181,3 +181,28 @@ CommandParserInterface* RakNetTransport::GetCommandParser(void)
 #ifdef _MSC_VER
 #pragma warning( pop )
 #endif
+
+#include "ConnectionGraph.h"
+typedef ConnectionGraph::PlayerIdAndGroupId GraphKey;
+typedef DataStructures::Map<GraphKey, unsigned short> GraphEdges;
+typedef DataStructures::Map<GraphKey, GraphEdges *> GraphAdjacency;
+extern template GraphEdges::MapNode::~MapNode();
+extern template GraphAdjacency::MapNode::~MapNode();
+#pragma auto_inline(off)
+inline ConnectionGraph::PlayerIdAndGroupId::PlayerIdAndGroupId() {}
+inline ConnectionGraph::PlayerIdAndGroupId::~PlayerIdAndGroupId() {}
+#pragma auto_inline(on)
+ConnectionGraph::ConnectionGraph()
+{
+    pw=0;
+	myGroupId=0;
+	autoAddNewConnections=true;
+//	forceBroadcastTime=0;
+	DataStructures::WeightedGraph<ConnectionGraph::PlayerIdAndGroupId, unsigned short, false>::IMPLEMENT_DEFAULT_COMPARISON();
+	DataStructures::OrderedList<PlayerID, PlayerID>::IMPLEMENT_DEFAULT_COMPARISON();
+	DataStructures::OrderedList<ConnectionGraph::PlayerIdAndGroupId, ConnectionGraph::PlayerIdAndGroupId>::IMPLEMENT_DEFAULT_COMPARISON();
+	DataStructures::OrderedList<ConnectionGraphGroupID, ConnectionGraphGroupID>::IMPLEMENT_DEFAULT_COMPARISON();
+
+	subscribedGroups.Insert(0,0);
+}
+
