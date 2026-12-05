@@ -274,35 +274,7 @@ bool RakServer::RPC( int* uniqueID, RakNet::BitStream *parameters, PacketPriorit
 
 bool RakServer::RPCDirect( int* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
-    // for samp compatibility: use the immediate RPC send path
-    if (!uniqueID)
-        return false;
-
-    (void)networkID;
-    (void)replyFromTarget;
-
-    const unsigned int bitLength = parameters ? parameters->GetNumberOfBitsUsed() : 0;
-    RakNet::BitStream outgoing;
-    if (shiftTimestamp)
-    {
-        outgoing.Write((unsigned char)ID_TIMESTAMP);
-        outgoing.Write((unsigned int)RakNet::GetTime());
-    }
-
-    outgoing.Write((unsigned char)ID_RPC);
-    outgoing.Write((unsigned char)*uniqueID);
-    outgoing.WriteCompressed(bitLength);
-    if (bitLength)
-        outgoing.WriteBits(parameters->GetData(), bitLength, false);
-    else
-        outgoing.WriteCompressed((unsigned int)0);
-
-    RakPeer::SendImmediate((char*)outgoing.GetData(), outgoing.GetNumberOfBitsUsed(),
-                           priority, reliability, orderingChannel, playerId,
-                           broadcast, false, RakNet::GetTimeNS());
-    // 0x455ec0 returns true after the direct send, regardless of the
-    // SendImmediate caller-allocation flag result.
-    return true;
+	return RakPeer::RPCDirect( uniqueID, parameters, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
 }
 
 RakPeer::RemoteSystemStruct* RakServer::GetRemoteSystemFromPlayerID( const PlayerID playerId )

@@ -2268,6 +2268,44 @@ RakNetTime RakPeer::AdjustTimestamp( const PlayerID playerId, RakNetTime timesta
 	return timestamp - GetBestClockDifferential( playerId );
 }
 
+bool RakPeer::RPCDirect( int* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
+{
+	if (!uniqueID)
+		return false;
+
+	(void)broadcast;
+	(void)networkID;
+	(void)replyFromTarget;
+
+	RakNet::BitStream outgoing;
+	if (shiftTimestamp)
+	{
+		outgoing.Write((unsigned char)ID_TIMESTAMP);
+		outgoing.Write((unsigned int)RakNet::GetTime());
+	}
+
+	outgoing.Write((unsigned char)ID_RPC);
+	outgoing.Write((const char*)uniqueID, 1);
+	outgoing.WriteCompressed(bitLength);
+	if (bitLength > 0)
+		outgoing.WriteBits((const unsigned char*)data, bitLength, false);
+	else
+		outgoing.WriteCompressed((unsigned int)0);
+
+	SendImmediate((char*)outgoing.GetData(), outgoing.GetNumberOfBitsUsed(),
+		priority, reliability, orderingChannel, playerId,
+		false, false, RakNet::GetTimeNS());
+	return true;
+}
+
+bool RakPeer::RPCDirect( int* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
+{
+	if ( bitStream )
+		return RPCDirect( uniqueID, (const char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
+
+	return RPCDirect( uniqueID, 0, 0, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
+}
+
 RPCMap* RakPeer::GetRPCMap( const PlayerID playerId)
 {
     if (playerId==UNASSIGNED_PLAYER_ID)
