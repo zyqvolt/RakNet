@@ -120,8 +120,8 @@ int PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data )
 
 static const unsigned int SYN_COOKIE_OLD_RANDOM_NUMBER_DURATION = 5000;
 // for samp compatibility: keep the cookie outside the request queue
-static unsigned int openConnectionCookie = 0; // low word holds the cookie (R5 loads it as a DWORD)
-static unsigned int OPEN_CONNECTION_COOKIE_XOR = 0x6969; // a writable global in R5, not an immediate
+unsigned int openConnectionCookie = 0; // low word holds the cookie (R5 loads it as a DWORD)
+unsigned int OPEN_CONNECTION_COOKIE_XOR = 0x6969; // a writable global in R5, not an immediate
 static const int MAX_OFFLINE_DATA_LENGTH=400; // I set this because I limit ID_CONNECTION_REQUEST to 512 bytes, and the password is appended to that packet.
 
 //#define _DO_PRINTF
@@ -4069,17 +4069,17 @@ bool RakPeer::RunUpdateCycle( void )
 				}
 
 				// Remove this if possible
-				if (rcs!=rcsFirst)
-				{
-					// Hole in the middle
-					rcs->playerId=UNASSIGNED_PLAYER_ID;
-					rcs=requestedConnectionList.ReadLock();
-				}
-				else
+				if (rcs==rcsFirst)
 				{
 					requestedConnectionList.ReadUnlock();
 					rcsFirst = requestedConnectionList.ReadLock();
 					rcs=rcsFirst;
+				}
+				else
+				{
+					// Hole in the middle
+					rcs->playerId=UNASSIGNED_PLAYER_ID;
+					rcs=requestedConnectionList.ReadLock();
 				}
 
 				continue;
@@ -4088,9 +4088,9 @@ bool RakPeer::RunUpdateCycle( void )
 			rcs->requestsMade++;
 			rcs->nextRequestTime=timeMS+1000;
 			unsigned char c[sizeof(unsigned char)+sizeof(unsigned short)];
-			unsigned short cookie = openConnectionCookie ^ OPEN_CONNECTION_COOKIE_XOR;
-			c[0] = ID_OPEN_CONNECTION_REQUEST;
+			unsigned short cookie = OPEN_CONNECTION_COOKIE_XOR ^ openConnectionCookie;
 			memcpy( c + 1, &cookie, sizeof(cookie) );
+			c[0] = ID_OPEN_CONNECTION_REQUEST;
 
 			SocketLayer::Instance()->SendTo( connectionSocket, (char*)c, sizeof(c), rcs->playerId.binaryAddress, rcs->playerId.port );
 		}

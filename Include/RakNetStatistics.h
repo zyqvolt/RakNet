@@ -32,8 +32,8 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	unsigned messageSendBuffer[ NUMBER_OF_PRIORITIES ];
 	unsigned messagesSent[ NUMBER_OF_PRIORITIES ];
 
-	// for samp compatibility: keep these 16 reserved bytes
-	unsigned char reservedPad20[16];
+	// for samp compatibility: reliable messages sent per priority
+	unsigned reliableMessagesSent[ NUMBER_OF_PRIORITIES ];
 
 	unsigned long long messageDataBitsSent[ NUMBER_OF_PRIORITIES ];
 	unsigned long long messageTotalBitsSent[ NUMBER_OF_PRIORITIES ];
