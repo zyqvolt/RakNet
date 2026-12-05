@@ -32,9 +32,7 @@ extern template void DataStructures::WeightedGraph<ConnectionGraph::PlayerIdAndG
 	const ConnectionGraph::PlayerIdAndGroupId &);
 extern template ConnectionGraph::PlayerIdAndGroupId
 	DataStructures::Queue<ConnectionGraph::PlayerIdAndGroupId>::Pop();
-template GraphEdges::MapNode::MapNode();
 template<> GraphEdges::MapNode::~MapNode() {}
-template GraphAdjacency::MapNode::MapNode();
 template<> GraphAdjacency::MapNode::~MapNode() {}
 #endif
 

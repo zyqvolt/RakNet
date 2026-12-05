@@ -19,9 +19,9 @@
 #include "BitStream.h" // BITS_TO_BYTES
 #include "GetTime.h"
 
-static unsigned lastSampleTime;
-static unsigned __int64 lastSentBits;
-static unsigned __int64 lastReceivedBits;
+unsigned lastSampleTime;
+unsigned __int64 lastSentBits;
+unsigned __int64 lastReceivedBits;
 
 void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLevel) {
     if (!s) {
@@ -29,18 +29,17 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
         return;
     }
     if (verbosityLevel==1) {
-        unsigned now=RakNet::GetTime();
-        if (!lastSampleTime) lastSampleTime=s->connectionStartTime;
-        int signedElapsed=(int)(now-lastSampleTime);
-        double inverseSeconds=1.0/((double)signedElapsed*0.001);
-        unsigned sentDelta=(unsigned)s->totalBitsSent-(unsigned)lastSentBits;
-        unsigned receivedDelta=(unsigned)s->bitsReceived-(unsigned)lastReceivedBits;
-        double bpsSent=(double)sentDelta*inverseSeconds;
-        double bpsReceived=(double)receivedDelta*inverseSeconds;
-        lastSentBits=s->totalBitsSent;
-        lastReceivedBits=s->bitsReceived;
-        lastSampleTime=RakNet::GetTime();
-        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0f/(long double)s->totalBitsSent);
+        RakNetTime time = RakNet::GetTime();
+        if (lastSampleTime == 0) lastSampleTime = s->connectionStartTime;
+        double elapsedTime;
+        double bpsSent;
+        double bpsReceived;
+        elapsedTime = (int)(time - lastSampleTime) / 1000.0;
+        bpsSent = (double)((unsigned int)s->totalBitsSent - (unsigned int)lastSentBits) / elapsedTime;
+        bpsReceived = (double)((unsigned int)s->bitsReceived - (unsigned int)lastReceivedBits) / elapsedTime;
+        lastSentBits = s->totalBitsSent;
+        lastReceivedBits = s->bitsReceived;
+        lastSampleTime = RakNet::GetTime();
         sprintf(buffer,
             "Messages in Send buffer: %u\n"
             "Messages sent: %u\n"
@@ -66,21 +65,24 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->messagesOnResendQueue,
 			s->messageResends,
 			(unsigned)(BITS_TO_BYTES( s->messagesTotalBitsResent )),
-			packetLoss,
+			100.0f * (float)s->messagesTotalBitsResent / (float)s->totalBitsSent,
 			s->duplicateMessagesReceived + s->invalidMessagesReceived + s->messagesReceived,
 			(unsigned)(BITS_TO_BYTES( s->bitsReceived + s->bitsWithBadCRCReceived )),
 			s->acknowlegementsReceived,
 			s->duplicateAcknowlegementsReceived,
-			s->bitsPerSecond * 0.001,
-			bpsSent * 0.001,
-			bpsReceived * 0.001);
+			s->bitsPerSecond / 1000.0,
+			bpsSent / 1000.0,
+			bpsReceived / 1000.0);
         return;
     }
     if (verbosityLevel==2) {
-        unsigned elapsedMs=RakNet::GetTime()-s->connectionStartTime;
-        float elapsedTime=elapsedMs*0.001f;
-        double inverseSeconds=1.0/elapsedTime;
-        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0f/(long double)s->totalBitsSent);
+        RakNetTime time = RakNet::GetTime();
+        double elapsedTime;
+        double bpsSent;
+        double bpsReceived;
+        elapsedTime = (time - s->connectionStartTime) / 1000.0f;
+        bpsSent = (double)s->totalBitsSent / elapsedTime;
+        bpsReceived = (double)s->bitsReceived / elapsedTime;
         // Native x86 call passes 64-bit BITS_TO_BYTES values to legacy %u fields.
         // Do not add narrowing casts here: that changes actual vararg layout.
         sprintf(buffer,
@@ -130,7 +132,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->packetsReceived + s->packetsWithBadCRCReceived, s->packetsReceived, s->packetsWithBadCRCReceived,
 			s->acknowlegementsReceived + s->duplicateAcknowlegementsReceived, s->acknowlegementsReceived, s->duplicateAcknowlegementsReceived,
 			s->messagesReceived + s->invalidMessagesReceived + s->duplicateMessagesReceived, s->messagesReceived, s->invalidMessagesReceived, s->duplicateMessagesReceived,
-			packetLoss,
+			100.0f * (float)s->messagesTotalBitsResent / (float)s->totalBitsSent,
 			s->packetsSent,
 			s->acknowlegementsSent,
 			s->acknowlegementsPending,
@@ -152,14 +154,13 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->orderedMessagesInOrder,
 			s->messagesWaitingForReassembly,
 			s->internalOutputQueueSize,
-			s->bitsPerSecond * 0.001,
-			(double)elapsedTime,
-			(double)s->totalBitsSent * inverseSeconds * 0.001,
-			(double)s->bitsReceived * inverseSeconds * 0.001);
+			s->bitsPerSecond / 1000.0,
+			elapsedTime,
+			bpsSent / 1000.0,
+			bpsReceived / 1000.0);
         return;
     }
     if (verbosityLevel==4) {
-        double packetLoss=(double)((long double)s->messagesTotalBitsResent*100.0f/(long double)s->totalBitsSent);
         sprintf(buffer,
             "Messages in Send buffer: %u\n"
             "Messages sent: %u\n"
@@ -178,7 +179,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
             s->messagesSent[0]+s->messagesSent[1]+s->messagesSent[2]+s->messagesSent[3],
             (unsigned)((s->totalBitsSent+7)>>3),
             s->acknowlegementsSent,s->acknowlegementsPending,s->messagesOnResendQueue,
-            s->messageResends,(unsigned)((s->messagesTotalBitsResent+7)>>3),packetLoss,
+            s->messageResends,(unsigned)((s->messagesTotalBitsResent+7)>>3),100.0f * (float)s->messagesTotalBitsResent / (float)s->totalBitsSent,
             s->messagesReceived+s->invalidMessagesReceived+s->duplicateMessagesReceived,
             (unsigned)((s->bitsReceived+s->bitsWithBadCRCReceived+7)>>3),
             s->acknowlegementsReceived,s->duplicateAcknowlegementsReceived);

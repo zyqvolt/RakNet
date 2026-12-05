@@ -332,12 +332,12 @@ const char* SocketLayer::DomainNameToIP( const char *domainName )
 }
 #endif
 
+#ifdef __USE_IO_COMPLETION_PORTS
 void SocketLayer::Write( const SOCKET writeSocket, const char* data, const int length )
 {
 #ifdef _DEBUG
 	assert( writeSocket != INVALID_SOCKET );
 #endif
-#ifdef __USE_IO_COMPLETION_PORTS
 
 	ExtendedOverlappedStruct* eos = ExtendedOverlappedPool::Instance()->GetPointer();
 	memset( &( eos->overlapped ), 0, sizeof( OVERLAPPED ) );
@@ -346,11 +346,8 @@ void SocketLayer::Write( const SOCKET writeSocket, const char* data, const int l
 
 	//AsynchronousFileIO::Instance()->PostWriteCompletion(ccs);
 	WriteAsynch( ( HANDLE ) writeSocket, eos );
-#else
-
-	send( writeSocket, data, length, 0 );
-#endif
 }
+#endif
 
 // Start an asynchronous read using the specified socket.
 #ifdef _MSC_VER
