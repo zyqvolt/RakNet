@@ -1,5 +1,10 @@
-#include "SocketLayer.h"
 #include <string.h>
+
+class SocketLayer
+{
+public:
+    static void SetDatagramPort( unsigned short port );
+};
 
 unsigned short g_datagramPortKey = 0;
 
