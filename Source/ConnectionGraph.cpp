@@ -28,6 +28,8 @@
 #pragma warning( push )
 #endif
 
+extern template unsigned DataStructures::OrderedList<ConnectionGraphGroupID, ConnectionGraphGroupID>::GetIndexFromKey(const ConnectionGraphGroupID &key, bool *objectExists) const;
+
 extern Packet *AllocPacket(unsigned dataSize);
 
 static const int connectionGraphChannel=31;
