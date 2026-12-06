@@ -22,7 +22,6 @@
 unsigned lastSampleTime = 0;
 unsigned __int64 lastSentBits = 0;
 unsigned __int64 lastReceivedBits = 0;
-static unsigned __int64 rakNetStatsPad[2] = {0};
 
 void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLevel) {
     if (!s) {

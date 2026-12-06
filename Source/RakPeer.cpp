@@ -119,8 +119,11 @@ int PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data )
 #endif
 
 static const unsigned int SYN_COOKIE_OLD_RANDOM_NUMBER_DURATION = 5000;
+// R5 0x10118cf8..0x10118e38 (sum, openConnectionCookie, 20B pad before ipList at 0x10118e38)
+static RakNetStatisticsStruct g_rakPeerStatsSum = {0};
 // for samp compatibility: keep the cookie outside the request queue
 unsigned int openConnectionCookie = 0; // low word holds the cookie (R5 loads it as a DWORD)
+static unsigned char g_rakPeerBssPad[20] = {0};
 unsigned int OPEN_CONNECTION_COOKIE_XOR = 0x6969; // a writable global in R5, not an immediate
 static const int MAX_OFFLINE_DATA_LENGTH=400; // I set this because I limit ID_CONNECTION_REQUEST to 512 bytes, and the password is appended to that packet.
 
@@ -2297,7 +2300,6 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 	if (playerId==UNASSIGNED_PLAYER_ID)
 	{
 		bool firstWrite=true;
-		static RakNetStatisticsStruct sum;
 		RakNetStatisticsStruct *systemStats;
 		// Return a crude sum
 		for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
@@ -2308,14 +2310,14 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 				
 				if (firstWrite==true)
 				{
-					memcpy(&sum, systemStats, sizeof(RakNetStatisticsStruct));
+					memcpy(&g_rakPeerStatsSum, systemStats, sizeof(RakNetStatisticsStruct));
 					firstWrite=false;
 				}
 				else
-					sum+=*systemStats;
+					g_rakPeerStatsSum+=*systemStats;
 			}
 		}
-		return &sum;
+		return &g_rakPeerStatsSum;
 	}
 	else
 	{
