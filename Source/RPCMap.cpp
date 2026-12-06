@@ -44,6 +44,11 @@ RPCNode *RPCMap::GetNodeFromIndex(RPCIndex index)
     return rpcSet[(unsigned char)index];
 }
 
+RPCNode *RPCMap::GetNodeFromFunctionName(unsigned char uniqueIdentifier)
+{
+    return rpcSet[uniqueIdentifier];
+}
+
 RPCIndex RPCMap::GetIndexFromFunctionName(unsigned char uniqueIdentifier)
 {
     return uniqueIdentifier;

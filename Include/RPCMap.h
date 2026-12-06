@@ -36,6 +36,7 @@ public:
 	~RPCMap();
 	void Clear(void);
     RPCNode *GetNodeFromIndex(RPCIndex index);
+	RPCNode *GetNodeFromFunctionName(unsigned char uniqueIdentifier);
 	RPCIndex GetIndexFromFunctionName(unsigned char uniqueIdentifier);
 	void AddIdentifierWithFunction(unsigned char uniqueIdentifier, void *functionPointer, bool isPointerToMember);
 protected:
