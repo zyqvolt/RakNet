@@ -55,6 +55,19 @@ bool ConnectionGraph::PlayerIdAndGroupId::operator < ( const ConnectionGraph::Pl
 {
 	return playerId<right.playerId;
 }
+ConnectionGraph::ConnectionGraph()
+{
+    pw=0;
+	myGroupId=0;
+	autoAddNewConnections=true;
+//	forceBroadcastTime=0;
+	DataStructures::WeightedGraph<ConnectionGraph::PlayerIdAndGroupId, unsigned short, false>::IMPLEMENT_DEFAULT_COMPARISON();
+	DataStructures::OrderedList<PlayerID, PlayerID>::IMPLEMENT_DEFAULT_COMPARISON();
+	DataStructures::OrderedList<ConnectionGraph::PlayerIdAndGroupId, ConnectionGraph::PlayerIdAndGroupId>::IMPLEMENT_DEFAULT_COMPARISON();
+	DataStructures::OrderedList<ConnectionGraphGroupID, ConnectionGraphGroupID>::IMPLEMENT_DEFAULT_COMPARISON();
+
+	subscribedGroups.Insert(0,0);
+}
 ConnectionGraph::~ConnectionGraph()
 {
 	if (pw)
@@ -602,10 +615,10 @@ void ConnectionGraph::NotifyUserOfRemoteConnection(const PlayerIdAndGroupId &con
 #pragma warning( pop )
 #endif
 
-inline ConnectionGraph::PlayerIdAndGroupId::PlayerIdAndGroupId()
+ConnectionGraph::PlayerIdAndGroupId::PlayerIdAndGroupId()
 {
 }
-inline ConnectionGraph::PlayerIdAndGroupId::~PlayerIdAndGroupId()
+ConnectionGraph::PlayerIdAndGroupId::~PlayerIdAndGroupId()
 {
 }
 
