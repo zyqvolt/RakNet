@@ -414,7 +414,7 @@ PlayerID RakServer::GetPlayerIDFromIndex( int index )
 
 PlayerID RakServer::GetPlayerIDFromIndexAnyState( int index )
 {
-	return RakPeer::GetPlayerIDFromIndex( index );
+	return RakPeer::GetPlayerIDFromIndexAnyState( index );
 }
 
 void RakServer::AddToBanList( const char *IP, unsigned long milliseconds )

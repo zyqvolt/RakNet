@@ -1265,6 +1265,15 @@ int RakPeer::GetIndexFromPlayerID( const PlayerID playerId )
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 PlayerID RakPeer::GetPlayerIDFromIndex( int index )
 {
+    // SA-MP only reports fully connected systems here; see GetPlayerIDFromIndexAnyState.
+    if ( index >= 0 && index < maximumNumberOfPeers )
+        if ( remoteSystemList[index].connectMode == RemoteSystemStruct::CONNECTED )
+            return remoteSystemList[index].playerId;
+    return UNASSIGNED_PLAYER_ID;
+}
+
+PlayerID RakPeer::GetPlayerIDFromIndexAnyState( int index )
+{
     if ( index >= 0 && index < maximumNumberOfPeers )
         return remoteSystemList[index].playerId;
     return UNASSIGNED_PLAYER_ID;
