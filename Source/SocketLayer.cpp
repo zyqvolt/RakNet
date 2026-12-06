@@ -48,20 +48,16 @@ typedef int socklen_t;
 #pragma warning( push )
 #endif
 
-// for samp compatibility
-unsigned short SocketLayer::datagramPortKey = 0;
-SocketLayer::QueryHandler SocketLayer::queryHandler = 0;
-
-bool SocketLayer::socketLayerStarted = false;
 #ifdef _WIN32
 WSADATA SocketLayer::winsockInfo;
 #endif
+unsigned char datagramSendBuffer[32768] = {0};
+bool SocketLayer::socketLayerStarted = false;
 SocketLayer SocketLayer::I;
 
 
 // for samp compatibility
 extern unsigned short g_datagramPortKey;
-static unsigned char datagramSendBuffer[MAXIMUM_MTU_SIZE + 1];
 
 unsigned char CalcDatagramChecksum(const unsigned char* data, unsigned int length);
 void EncryptDatagramBuffer(unsigned char key0, unsigned char key1, unsigned char* data, unsigned int length);
